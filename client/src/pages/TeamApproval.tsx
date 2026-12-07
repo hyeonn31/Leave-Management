@@ -9,6 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { CheckCircle, XCircle, Clock, CalendarCheck } from "lucide-react";
 
+// DATE columns can arrive as Date objects (local MySQL) or strings, so format both.
+const fmtDate = (v: unknown) =>
+  v instanceof Date ? v.toLocaleDateString("ko-KR") : String(v ?? "");
+
 const LEAVE_TYPE_LABELS: Record<string, string> = {
   annual: "연차",
   half_am: "오전 반차",
@@ -71,7 +75,7 @@ export default function TeamApproval() {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{LEAVE_TYPE_LABELS[r.request?.leaveType] ?? r.request?.leaveType}</span>
             <span>·</span>
-            <span>{r.request?.startDate} ~ {r.request?.endDate}</span>
+            <span>{fmtDate(r.request?.startDate)} ~ {fmtDate(r.request?.endDate)}</span>
             <span>·</span>
             <span className="font-medium">{r.request?.totalDays}일</span>
           </div>
