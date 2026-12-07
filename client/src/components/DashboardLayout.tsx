@@ -70,7 +70,9 @@ function Sidebar({
   });
 
   const isActive = (href: string) =>
-    href === "/" ? location === "/" : location.startsWith(href);
+    href === "/" || href === "/admin"
+      ? location === href
+      : location === href || location.startsWith(href + "/");
 
   return (
     <aside
@@ -309,13 +311,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <div className="w-full max-w-sm">
           <div className="bg-card rounded-3xl p-8 shadow-card text-center">
-            {/* ABLE games 로고 */}
-            <img
-              src="/manus-storage/Logo_Gray_1745409d.png"
-              alt="ABLE games"
-              className="mx-auto mb-6"
-              style={{ height: "48px", width: "auto" }}
-            />
             <h1 className="text-2xl font-bold text-foreground mb-1">연차 관리 시스템</h1>
             <p className="text-sm text-muted-foreground mb-8">HR 업무 전반을 하나의 플랫폼에서 처리하세요.</p>
             <a

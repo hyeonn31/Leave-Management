@@ -68,6 +68,12 @@ export async function notifyOwner(
 ): Promise<boolean> {
   const { title, content } = validatePayload(payload);
 
+  // Local demo mode: no Manus notification service, just log it.
+  if (process.env.LOCAL_DEMO === "true") {
+    console.log(`[Notification:local] ${title} - ${content}`);
+    return true;
+  }
+
   if (!ENV.forgeApiUrl) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",

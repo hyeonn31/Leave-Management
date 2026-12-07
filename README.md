@@ -3,8 +3,7 @@
 직원이 휴가를 신청하면 팀장과 관리자가 차례로 승인하고, 잔여 연차가 자동으로 계산되는 웹 서비스입니다.
 작은 회사가 엑셀과 메신저로 휴가를 관리할 때 생기는 문제를 가정하고, 그 문제를 푸는 흐름을 직접 설계해 만든 포트폴리오 프로젝트입니다.
 
-<!-- 메인 화면 캡처를 넣어 주세요 -->
-<!-- ![메인 화면](docs/screenshot-main.png) -->
+![대시보드](docs/01-dashboard.jpg)
 
 <br>
 
@@ -53,10 +52,27 @@
 
 ## 화면
 
-<!-- 캡처를 추가한 뒤 주석을 지워 주세요 -->
-| 휴가 신청 | 결재 대기 목록 | 잔여 연차 |
-|---|---|---|
-| <!-- ![](docs/request.png) --> | <!-- ![](docs/approval.png) --> | <!-- ![](docs/balance.png) --> |
+### 직원: 휴가 신청
+휴가 종류를 고르면 반차는 0.5일로 자동 계산되고, 위쪽에서 잔여 연차를 바로 확인할 수 있습니다.
+
+![휴가 신청](docs/02-request.jpg)
+
+### 직원: 연차 이력
+신청마다 신청 접수 → 팀장 승인 → 최종 승인 중 어디까지 왔는지 보이고, 반려되면 사유가 함께 표시됩니다.
+
+![연차 이력](docs/05-history.jpg)
+
+### 팀장: 팀 연차 승인
+내 팀원의 신청 중 팀장 승인이 필요한 것만 모아서 보여줍니다.
+
+![팀 연차 승인](docs/03-team-approval.jpg)
+
+### 관리자: 연차 신청 관리
+전체 신청을 상태별로 나눠 보고 최종 승인하거나 반려합니다.
+
+![연차 신청 관리](docs/04-admin-requests.jpg)
+
+> 화면의 이름과 데이터는 모두 데모용 가상 데이터입니다.
 
 <br>
 
@@ -85,12 +101,47 @@
 | `leave_adjustments` | 연차 조정 일수, 사유, 처리자 |
 | `notifications` | 알림 종류, 내용, 읽음 여부 |
 
+### 결재 흐름
+
+```mermaid
+flowchart LR
+    A[직원<br>휴가 신청] --> B{팀장 승인}
+    B -- 반려 --> R[반려 사유와 함께<br>신청자에게 알림]
+    B -- 승인 --> C{관리자 승인}
+    C -- 반려 --> R
+    C -- 승인 --> D[잔여 연차 차감]
+    D --> E[신청자에게<br>승인 알림]
 ```
-신청 (leave_requests: pending)
-   └─ 팀장 승인 (teamApprovalStatus: approved)
-         └─ 관리자 승인 (status: approved)
-               └─ 잔여 연차 차감 (leave_balances)
-                     └─ 신청자에게 알림 (notifications)
+
+### 테이블 관계
+
+```mermaid
+erDiagram
+    users ||--|| employees : "직원 정보"
+    teams ||--o{ employees : "소속"
+    users ||--o{ leave_balances : "연도별 연차"
+    users ||--o{ leave_requests : "휴가 신청"
+    users ||--o{ leave_adjustments : "연차 조정"
+    users ||--o{ notifications : "알림"
+
+    leave_requests {
+        enum leaveType "연차, 반차, 병가 등"
+        decimal totalDays "0.5일 단위"
+        enum teamApprovalStatus "팀장 승인"
+        enum status "최종 승인"
+        text rejectionReason "반려 사유"
+    }
+    leave_balances {
+        int fiscalYear "연도"
+        decimal totalGranted "부여"
+        decimal used "사용"
+        decimal remaining "잔여"
+    }
+    leave_adjustments {
+        decimal adjustmentDays "조정 일수"
+        text reason "사유"
+        int adjustedBy "처리자"
+    }
 ```
 
 <br>
@@ -101,7 +152,7 @@
 - **Backend** Express 4, tRPC 11
 - **Database** MySQL, Drizzle ORM
 - **Test** Vitest
-- **Auth** Manus OAuth
+- **Auth** Manus OAuth, 로컬 데모 로그인
 
 <br>
 
@@ -116,16 +167,35 @@ shared/     클라이언트와 서버가 함께 쓰는 상수
 
 <br>
 
-## 실행 방법
+## 실행 방법 (로컬 데모 모드)
 
-```bash
-pnpm install
-pnpm db:push   # 테이블 생성
-pnpm dev       # 개발 서버 실행
-pnpm test      # 테스트 실행
-```
+Manus 계정 없이 데모 계정으로 바로 둘러볼 수 있습니다.
 
-실행하려면 `.env`에 데이터베이스 주소, JWT 시크릿, OAuth 설정이 필요합니다.
+**준비물** Node.js (LTS), pnpm, MySQL 8
+
+1. MySQL에서 데모용 데이터베이스를 만듭니다.
+   ```sql
+   CREATE DATABASE leave_demo;
+   ```
+2. `.env.example`을 복사해 `.env`를 만들고, `DATABASE_URL`의 비밀번호를 내 MySQL 비밀번호로 바꿉니다.
+3. 설치하고 실행합니다.
+   ```bash
+   pnpm install
+   pnpm db:push      # 테이블 생성
+   pnpm seed:demo    # 데모 데이터 넣기
+   pnpm dev:local    # 서버 실행
+   ```
+4. 브라우저에서 `http://localhost:3000`에 들어가 로그인을 누르면 데모 계정 목록이 나옵니다.
+
+| 계정 | 역할 | 볼 수 있는 화면 |
+|---|---|---|
+| 김하늘 | 관리자 | 전체 신청 승인, 직원·팀 관리, 통계 |
+| 이도윤 / 오세린 | 팀장 | 팀원 휴가 1차 승인 |
+| 박서준 / 최유나 / 한지민 | 팀원 | 휴가 신청, 내 연차, 알림 |
+
+데모 데이터에는 승인, 반려, 팀장 승인 대기, 관리자 승인 대기 상태가 모두 들어 있습니다. 모든 이름과 데이터는 가상입니다.
+
+`pnpm seed:demo`는 데이터베이스의 기존 데이터를 지우고 새로 채우므로 데모 전용 DB에서만 실행하세요.
 
 <br>
 

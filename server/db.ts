@@ -509,7 +509,14 @@ export async function getPendingRequestsForTeam(teamId: number) {
     .from(leaveRequests)
     .innerJoin(users, eq(leaveRequests.userId, users.id))
     .leftJoin(employees, eq(leaveRequests.userId, employees.userId))
-    .where(and(eq(leaveRequests.status, "pending"), inArray(leaveRequests.userId, memberIds)))
+    .where(
+      and(
+        eq(leaveRequests.status, "pending"),
+        // already approved by the team leader → waiting for admin, not for the leader
+        eq(leaveRequests.teamApprovalStatus, "pending"),
+        inArray(leaveRequests.userId, memberIds)
+      )
+    )
     .orderBy(desc(leaveRequests.createdAt));
 }
 
